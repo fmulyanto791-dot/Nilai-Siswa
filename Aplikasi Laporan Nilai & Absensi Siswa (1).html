@@ -255,7 +255,13 @@
                         <h2 class="text-base font-bold text-slate-900">Manajemen Daftar Siswa</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah data, atau hapus siswa dari kelas ini.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <select id="filter-kelas-siswa" onchange="renderSiswaTable()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">Semua Kelas</option>
+                            <option value="X">Kelas X</option>
+                            <option value="XI">Kelas XI</option>
+                            <option value="XII">Kelas XII</option>
+                        </select>
                         <div class="relative flex-1 sm:w-56">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                             <input type="text" id="search-siswa" oninput="renderSiswaTable()" placeholder="Cari siswa..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -273,6 +279,7 @@
                                 <th class="px-4 py-3.5 text-center w-12">No</th>
                                 <th class="px-4 py-3.5 w-36">NIS</th>
                                 <th class="px-4 py-3.5">Nama Lengkap</th>
+                                <th class="px-4 py-3.5 w-28">Kelas</th>
                                 <th class="px-4 py-3.5 text-right w-36">Aksi</th>
                             </tr>
                         </thead>
@@ -511,6 +518,52 @@
         </div>
     </div>
 
+    <!-- MODAL: TAMBAH / EDIT SISWA -->
+    <div id="modal-student" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="student-modal-title" class="text-lg font-bold text-slate-900">Tambah Siswa</h3>
+                <button type="button" onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Tutup">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-student" onsubmit="saveStudent(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="student-nis" class="block text-xs font-semibold text-slate-700 mb-1">NIS</label>
+                    <input type="text" id="student-nis" required maxlength="30" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="student-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="student-name" required maxlength="100" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="student-class" class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
+                    <select id="student-class" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="X">Kelas X</option>
+                        <option value="XI">Kelas XI</option>
+                        <option value="XII">Kelas XII</option>
+                    </select>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeStudentModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm">Simpan Siswa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200 p-6">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900"></h3>
+            <p id="confirm-message" class="mt-2 text-sm text-slate-600"></p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
+                <button type="button" onclick="executePendingConfirmation()" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg">Ya, lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // --- STORAGE KEY & DEFAULT DATA ---
         const STORAGE_KEY = 'laporan_nilai_absensi_v2';
@@ -552,12 +605,12 @@
                     { id: 'bab3', nama: 'Bab 3: Vektor & Operasinya' }
                 ],
                 students: [
-                    { id: 's1', nis: '2026001', nama: 'Aditya Pratama' },
-                    { id: 's2', nis: '2026002', nama: 'Alya Rahmawati' },
-                    { id: 's3', nis: '2026003', nama: 'Bagas Saputra' },
-                    { id: 's4', nis: '2026004', nama: 'Citra Lestari' },
-                    { id: 's5', nis: '2026005', nama: 'Dimas Setiawan' },
-                    { id: 's6', nis: '2026006', nama: 'Nadia Putri Utami' }
+                    { id: 's1', nis: '2026001', nama: 'Aditya Pratama', kelas: 'X' },
+                    { id: 's2', nis: '2026002', nama: 'Alya Rahmawati', kelas: 'X' },
+                    { id: 's3', nis: '2026003', nama: 'Bagas Saputra', kelas: 'X' },
+                    { id: 's4', nis: '2026004', nama: 'Citra Lestari', kelas: 'X' },
+                    { id: 's5', nis: '2026005', nama: 'Dimas Setiawan', kelas: 'X' },
+                    { id: 's6', nis: '2026006', nama: 'Nadia Putri Utami', kelas: 'X' }
                 ],
                 grades: {
                     's1': {
@@ -633,6 +686,14 @@
                         { id: 'bab2', nama: 'Bab 2' }
                     ];
                 }
+                if (!parsed.grades || typeof parsed.grades !== 'object') parsed.grades = {};
+                if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
+                parsed.students.forEach(student => {
+                    if (!['X', 'XI', 'XII'].includes(student.kelas)) {
+                        student.kelas = /^XII\b/i.test(parsed.settings.kelas || '') ? 'XII'
+                            : /^XI\b/i.test(parsed.settings.kelas || '') ? 'XI' : 'X';
+                    }
+                });
                 return parsed;
             } catch (e) {
                 console.error('Gagal memuat data:', e);
@@ -806,8 +867,10 @@
             const thead = document.getElementById('thead-nilai');
             const tbody = document.getElementById('tbody-nilai');
             const query = (document.getElementById('search-nilai')?.value || '').toLowerCase();
+            const selectedClass = document.getElementById('filter-kelas-siswa')?.value || '';
             const filtered = appData.students.filter(s =>
-                s.nama.toLowerCase().includes(query) || s.nis.toLowerCase().includes(query)
+                (!selectedClass || s.kelas === selectedClass) &&
+                (s.nama.toLowerCase().includes(query) || s.nis.toLowerCase().includes(query))
             );
 
             if (activeNilaiView === 'umum') {
@@ -1037,7 +1100,7 @@
             );
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Tidak ada data siswa.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Tidak ada data siswa.</td></tr>`;
                 return;
             }
 
@@ -1046,6 +1109,7 @@
                     <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
                     <td class="px-4 py-3 font-mono text-xs text-slate-700">${escapeHtml(s.nis)}</td>
                     <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(s.nama)}</td>
+                    <td class="px-4 py-3 text-slate-700">Kelas ${escapeHtml(s.kelas || 'X')}</td>
                     <td class="px-4 py-3 text-right">
                         <div class="inline-flex items-center gap-1">
                             <button onclick="openStudentModal('${s.id}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Edit Siswa">
@@ -1059,6 +1123,70 @@
                 </tr>
             `).join('');
             lucide.createIcons();
+        }
+
+        let editingStudentId = null;
+
+        function openStudentModal(studentId = null) {
+            editingStudentId = studentId;
+            const student = appData.students.find(s => s.id === studentId);
+            document.getElementById('student-modal-title').textContent = student ? 'Edit Siswa' : 'Tambah Siswa';
+            document.getElementById('student-nis').value = student?.nis || '';
+            document.getElementById('student-name').value = student?.nama || '';
+            document.getElementById('student-class').value = student?.kelas || 'X';
+            document.getElementById('modal-student').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeStudentModal() {
+            document.getElementById('modal-student').classList.add('hidden');
+            document.getElementById('form-student').reset();
+            editingStudentId = null;
+        }
+
+        function saveStudent(event) {
+            event.preventDefault();
+            const wasEditing = Boolean(editingStudentId);
+            const nis = document.getElementById('student-nis').value.trim();
+            const nama = document.getElementById('student-name').value.trim();
+            const kelas = document.getElementById('student-class').value;
+            if (!nis || !nama || !['X', 'XI', 'XII'].includes(kelas)) return;
+
+            const duplicateNis = appData.students.some(s => s.nis.toLowerCase() === nis.toLowerCase() && s.id !== editingStudentId);
+            if (duplicateNis) {
+                showToast('NIS sudah digunakan siswa lain.', 'error');
+                return;
+            }
+
+            if (editingStudentId) {
+                const student = appData.students.find(s => s.id === editingStudentId);
+                if (!student) return;
+                Object.assign(student, { nis, nama, kelas });
+            } else {
+                appData.students.push({ id: `s${Date.now()}`, nis, nama, kelas });
+            }
+
+            saveData();
+            closeStudentModal();
+            renderAll();
+            showToast(wasEditing ? 'Data siswa berhasil diperbarui.' : 'Siswa berhasil ditambahkan.');
+        }
+
+        function confirmDeleteStudent(studentId) {
+            const student = appData.students.find(s => s.id === studentId);
+            if (!student) return;
+            openConfirmModal(
+                'Hapus Siswa',
+                `Hapus ${student.nama} (NIS ${student.nis}) beserta nilai dan data absensinya?`,
+                () => {
+                    appData.students = appData.students.filter(s => s.id !== studentId);
+                    delete appData.grades[studentId];
+                    Object.values(appData.attendance).forEach(record => delete record[studentId]);
+                    saveData();
+                    renderAll();
+                    showToast('Siswa dan datanya berhasil dihapus.', 'info');
+                }
+            );
         }
 
         // --- RENDER TAB 4: LAPORAN ---
@@ -1108,6 +1236,7 @@
                     <th rowspan="2" class="px-2 py-2 border border-slate-300 text-center w-10">No</th>
                     <th rowspan="2" class="px-3 py-2 border border-slate-300 w-24">NIS</th>
                     <th rowspan="2" class="px-3 py-2 border border-slate-300 min-w-[150px]">Nama Lengkap</th>
+                    <th rowspan="2" class="px-2 py-2 border border-slate-300 w-16">Kelas</th>
                     <th colspan="4" class="px-2 py-1.5 border border-slate-300 text-center">Absensi</th>
                     ${babGroupHeader}
                     <th colspan="6" class="px-2 py-1.5 border border-slate-300 text-center">Nilai</th>
@@ -1130,7 +1259,7 @@
             `;
 
             const extraCols = showDetailBab ? appData.chapters.length * 2 : 0;
-            const totalCols = 15 + extraCols;
+            const totalCols = 16 + extraCols;
 
             if (appData.students.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="${totalCols}" class="px-4 py-8 text-center text-slate-400 border border-slate-300">Belum ada data siswa.</td></tr>`;
@@ -1171,6 +1300,7 @@
                         <td class="px-2 py-2 border border-slate-300 text-center">${idx + 1}</td>
                         <td class="px-3 py-2 border border-slate-300 font-mono text-xs">${escapeHtml(stu.nis)}</td>
                         <td class="px-3 py-2 border border-slate-300 font-medium">${escapeHtml(stu.nama)}</td>
+                        <td class="px-2 py-2 border border-slate-300 text-center">${escapeHtml(stu.kelas || 'X')}</td>
                         <td class="px-1 py-2 border border-slate-300 text-center">${r.att.H}</td>
                         <td class="px-1 py-2 border border-slate-300 text-center">${r.att.I}</td>
                         <td class="px-1 py-2 border border-slate-300 text-center">${r.att.S}</td>
@@ -1201,7 +1331,7 @@
 
             tfoot.innerHTML = `
                 <tr>
-                    <td colspan="${7 + extraCols}" class="px-3 py-2 border border-slate-300 text-right">Rata-rata Kelas:</td>
+                    <td colspan="${8 + extraCols}" class="px-3 py-2 border border-slate-300 text-right">Rata-rata Kelas:</td>
                     <td class="px-1.5 py-2 border border-slate-300 text-center">${avgKuisCls}</td>
                     <td class="px-1.5 py-2 border border-slate-300 text-center">${avgUHCls}</td>
                     <td class="px-1.5 py-2 border border-slate-300 text-center">${avgTugas}</td>
@@ -1230,7 +1360,7 @@
             });
 
             const headers = [
-                'No', 'NIS', 'Nama Lengkap', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase Hadir (%)',
+                'No', 'NIS', 'Nama Lengkap', 'Kelas', 'Hadir', 'Izin', 'Sakit', 'Alpha', 'Persentase Hadir (%)',
                 ...babHeaders,
                 'Rata-rata Kuis', 'Rata-rata Ulangan', 'Tugas', 'UTS', 'UAS', 'Nilai Akhir', 'Predikat', 'Status'
             ];
@@ -1247,6 +1377,7 @@
                     idx + 1,
                     `"${s.nis}"`,
                     `"${s.nama.replace(/"/g, '""')}"`,
+                    s.kelas || 'X',
                     r.att.H,
                     r.att.I,
                     r.att.S,
@@ -1443,6 +1574,26 @@
                     showToast('Data berhasil direset ke contoh awal.', 'info');
                 }
             );
+        }
+
+        let pendingConfirmation = null;
+
+        function openConfirmModal(title, message, onConfirm) {
+            pendingConfirmation = onConfirm;
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            pendingConfirmation = null;
+        }
+
+        function executePendingConfirmation() {
+            const onConfirm = pendingConfirmation;
+            closeConfirmModal();
+            if (onConfirm) onConfirm();
         }
 
         // --- INIT ---
