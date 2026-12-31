@@ -330,7 +330,7 @@
                 </div>
                 <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                     <div class="text-xs font-medium text-slate-500 mb-1">KKM Mata Pelajaran</div>
-                    <div class="text-2xl font-bold text-slate-900" id="stat-kkm">75</div>
+                    <div class="text-sm font-bold text-slate-900" id="stat-kkm">X: 75 • XI: 75 • XII: 75</div>
                     <div class="text-[11px] text-slate-400 mt-1" id="stat-semester">-</div>
                 </div>
             </div>
@@ -360,7 +360,7 @@
                     </div>
                     <div class="flex">
                         <span class="w-36 text-slate-500 shrink-0">KKM / Pertemuan</span>
-                        <span class="font-semibold text-slate-900">: <span id="rep-kkm">75</span> / <span id="rep-pertemuan">0</span> Pertemuan</span>
+                        <span class="font-semibold text-slate-900">: <span id="rep-kkm">X: 75 • XI: 75 • XII: 75</span> / <span id="rep-pertemuan">0</span> Pertemuan</span>
                     </div>
                 </div>
 
@@ -438,9 +438,22 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
                         <input type="text" id="set-kelas" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">KKM (0-100)</label>
-                        <input type="number" id="set-kkm" min="0" max="100" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">KKM per Kelas (0-100)</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label for="set-kkm-x" class="block text-[11px] text-slate-500 mb-1">Kelas X</label>
+                                <input type="number" id="set-kkm-x" min="0" max="100" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label for="set-kkm-xi" class="block text-[11px] text-slate-500 mb-1">Kelas XI</label>
+                                <input type="number" id="set-kkm-xi" min="0" max="100" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label for="set-kkm-xii" class="block text-[11px] text-slate-500 mb-1">Kelas XII</label>
+                                <input type="number" id="set-kkm-xii" min="0" max="100" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Guru Pengampu</label>
@@ -591,6 +604,7 @@
                     nip: '19780412 200312 1 004',
                     semester: 'Semester Ganjil 2026/2027',
                     kkm: 75,
+                    kkmByClass: { X: 75, XI: 75, XII: 75 },
                     bobot: {
                         ulangan: 20,
                         kuis: 15,
@@ -688,6 +702,12 @@
                 }
                 if (!parsed.grades || typeof parsed.grades !== 'object') parsed.grades = {};
                 if (!parsed.attendance || typeof parsed.attendance !== 'object') parsed.attendance = {};
+                const legacyKkm = Number(parsed.settings.kkm) || 75;
+                parsed.settings.kkmByClass = {
+                    X: Number(parsed.settings.kkmByClass?.X ?? legacyKkm),
+                    XI: Number(parsed.settings.kkmByClass?.XI ?? legacyKkm),
+                    XII: Number(parsed.settings.kkmByClass?.XII ?? legacyKkm)
+                };
                 parsed.students.forEach(student => {
                     if (!['X', 'XI', 'XII'].includes(student.kelas)) {
                         student.kelas = /^XII\b/i.test(parsed.settings.kelas || '') ? 'XII'
@@ -760,7 +780,10 @@
             else if (finalRounded >= 75) predikat = 'B';
             else if (finalRounded >= 60) predikat = 'C';
 
-            const tuntas = finalRounded >= Number(appData.settings.kkm);
+            const student = appData.students.find(s => s.id === studentId);
+            const studentClass = ['X', 'XI', 'XII'].includes(student?.kelas) ? student.kelas : 'X';
+            const kkm = Number(appData.settings.kkmByClass?.[studentClass] ?? appData.settings.kkm ?? 75);
+            const tuntas = finalRounded >= kkm;
 
             return {
                 tugas, uts, uas,
@@ -770,7 +793,8 @@
                 nilaiAkhir: finalRounded,
                 predikat,
                 status: tuntas ? 'Tuntas' : 'Remedial',
-                tuntas
+                tuntas,
+                kkm
             };
         }
 
@@ -1203,8 +1227,11 @@
             document.getElementById('rep-nip-sign').textContent = s.nip ? `NIP. ${s.nip}` : '';
             document.getElementById('rep-semester').textContent = s.semester;
             document.getElementById('stat-semester').textContent = s.semester;
-            document.getElementById('rep-kkm').textContent = s.kkm;
-            document.getElementById('stat-kkm').textContent = s.kkm;
+            const kkmSummary = ['X', 'XI', 'XII']
+                .map(kelas => `${kelas}: ${Number(s.kkmByClass?.[kelas] ?? s.kkm ?? 75)}`)
+                .join(' • ');
+            document.getElementById('rep-kkm').textContent = kkmSummary;
+            document.getElementById('stat-kkm').textContent = kkmSummary;
             document.getElementById('rep-pertemuan').textContent = totalPertemuan;
             document.getElementById('stat-total-pertemuan').textContent = totalPertemuan;
             document.getElementById('rep-bobot-ulangan').textContent = s.bobot.ulangan || 0;
@@ -1416,7 +1443,9 @@
             document.getElementById('set-sekolah').value = s.sekolah || '';
             document.getElementById('set-mapel').value = s.mapel;
             document.getElementById('set-kelas').value = s.kelas;
-            document.getElementById('set-kkm').value = s.kkm;
+            document.getElementById('set-kkm-x').value = s.kkmByClass?.X ?? s.kkm ?? 75;
+            document.getElementById('set-kkm-xi').value = s.kkmByClass?.XI ?? s.kkm ?? 75;
+            document.getElementById('set-kkm-xii').value = s.kkmByClass?.XII ?? s.kkm ?? 75;
             document.getElementById('set-guru').value = s.guru;
             document.getElementById('set-nip').value = s.nip || '';
             document.getElementById('set-semester').value = s.semester;
@@ -1476,7 +1505,12 @@
                 sekolah: document.getElementById('set-sekolah').value.trim(),
                 mapel: document.getElementById('set-mapel').value.trim(),
                 kelas: document.getElementById('set-kelas').value.trim(),
-                kkm: Math.min(100, Math.max(0, Number(document.getElementById('set-kkm').value) || 0)),
+                kkm: Math.min(100, Math.max(0, Number(document.getElementById('set-kkm-x').value) || 0)),
+                kkmByClass: {
+                    X: Math.min(100, Math.max(0, Number(document.getElementById('set-kkm-x').value) || 0)),
+                    XI: Math.min(100, Math.max(0, Number(document.getElementById('set-kkm-xi').value) || 0)),
+                    XII: Math.min(100, Math.max(0, Number(document.getElementById('set-kkm-xii').value) || 0))
+                },
                 guru: document.getElementById('set-guru').value.trim(),
                 nip: document.getElementById('set-nip').value.trim(),
                 semester: document.getElementById('set-semester').value.trim(),
